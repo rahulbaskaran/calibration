@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calibration Monitor | PS Electrical Solutions Pte Ltd</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .brand-red { background-color: #b91c1c; }
+    .brand-red-hover:hover { background-color: #991b1b; }
+    .text-brand-red { color: #b91c1c; }
+    .modal-backdrop { background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg brand-red text-white flex items-center justify-center font-bold text-lg shadow-xs">
+          PSE
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            PS Electrical Solutions Pte Ltd
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">Equipment Calibration & Asset Monitor</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Live Cloud Sync Status (Syncing... / Synced with Cloud SVG) -->
+        <div id="syncBadge" title="Google Sheets Cloud Sync Status"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition-all">
+          <span id="syncIconWrap" class="flex items-center justify-center">
+            <!-- Cloud Check SVG -->
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75l2.25 2.25L15 10.5" />
+            </svg>
+          </span>
+          <span id="syncText">Synced</span>
+        </div>
+
+        <button onclick="openModal()" class="brand-red brand-red-hover text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-xs transition cursor-pointer">
+          <i class="fa-solid fa-plus"></i>
+          <span class="hidden sm:inline">Add Equipment</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div onclick="filterByStatus('ALL')" class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs cursor-pointer hover:border-slate-300 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Assets</span>
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-toolbox"></i></span>
+        </div>
+        <p id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-2">0</p>
+      </div>
+
+      <div onclick="filterByStatus('On Time')" class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs cursor-pointer hover:border-emerald-300 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">On Time</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></span>
+        </div>
+        <p id="kpiOnTime" class="text-2xl font-bold text-emerald-700 mt-2">0</p>
+      </div>
+
+      <div onclick="filterByStatus('Due Soon')" class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs cursor-pointer hover:border-amber-300 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Due ≤ 60 Days</span>
+          <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-clock"></i></span>
+        </div>
+        <p id="kpiDueSoon" class="text-2xl font-bold text-amber-700 mt-2">0</p>
+      </div>
+
+      <div onclick="filterByStatus('Overdue')" class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs cursor-pointer hover:border-red-300 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-red-600">Overdue</span>
+          <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        </div>
+        <p id="kpiOverdue" class="text-2xl font-bold text-red-700 mt-2">0</p>
+      </div>
+    </section>
+
+    <!-- Controls & View Switcher -->
+    <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex flex-1 items-center gap-3">
+        <div class="relative flex-1 max-w-md">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input id="searchInput" type="text" oninput="renderData()" placeholder="Search Tag No (PSE-01), Model, Manufacturer, Serial..."
+            class="w-full pl-9 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-red-600" />
+        </div>
+
+        <select id="statusFilter" onchange="renderData()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-red-600">
+          <option value="ALL">All Statuses</option>
+          <option value="On Time">On Time</option>
+          <option value="Due Soon">Due Soon (≤60d)</option>
+          <option value="Overdue">Overdue</option>
+        </select>
+      </div>
+
+      <!-- View Toggle -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-lg self-start md:self-auto">
+        <button id="btnGalleryView" onclick="switchView('gallery')" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-grip"></i> Photo Cards
+        </button>
+        <button id="btnTableView" onclick="switchView('table')" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-table"></i> Register Table
+        </button>
+      </div>
+    </section>
+
+    <!-- GALLERY VIEW (Photo-First Cards) -->
+    <section id="galleryView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></section>
+
+    <!-- TABLE VIEW (Excel Register Format) -->
+    <section id="tableView" class="hidden bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+              <th class="py-3 px-3">S.No</th>
+              <th class="py-3 px-3">Photo</th>
+              <th class="py-3 px-3">Tag No</th>
+              <th class="py-3 px-3">Manufacturer</th>
+              <th class="py-3 px-3">Model & Product</th>
+              <th class="py-3 px-3">Serial / Model No</th>
+              <th class="py-3 px-3">Latest Cal Date</th>
+              <th class="py-3 px-3">Latest Due Date</th>
+              <th class="py-3 px-3">Status</th>
+              <th class="py-3 px-3">Remarks</th>
+              <th class="py-3 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add / Edit Equipment Modal -->
+  <div id="equipmentModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-xl border border-slate-200">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h2 id="modalTitle" class="text-lg font-bold text-slate-900">Add Calibration Equipment</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="equipmentForm" onsubmit="saveEquipment(event)" class="p-6 space-y-5">
+        <input type="hidden" id="editId" />
+
+        <!-- Photo Section -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
+          <div class="w-28 h-28 rounded-xl bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 relative">
+            <img id="photoPreview" src="" alt="Preview" class="hidden w-full h-full object-cover" />
+            <div id="photoPlaceholder" class="text-center text-slate-400 p-2">
+              <i class="fa-solid fa-camera text-2xl mb-1"></i>
+              <p class="text-[11px]">No Photo</p>
+            </div>
+          </div>
+
+          <div class="flex-1 w-full space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Equipment Photo</label>
+            <div class="flex flex-wrap gap-2">
+              <label class="px-3 py-1.5 bg-white border border-slate-300 hover:border-red-600 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-upload text-brand-red"></i> Upload Photo
+                <input type="file" id="photoFile" accept="image/*" onchange="handleFileSelect(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearPhoto()" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg text-xs text-slate-600 cursor-pointer">
+                Clear
+              </button>
+            </div>
+            <input type="url" id="Photo_URL" oninput="previewFromUrl(this.value)" placeholder="Or paste direct image URL (https://...)"
+              class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-red-600 bg-white" />
+          </div>
+        </div>
+
+        <!-- Core Identification Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">S.No</label>
+            <input type="number" id="S_No" placeholder="Auto" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tag No *</label>
+            <input type="text" id="Tag_No" required placeholder="e.g. PSE-01" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Manufacturer *</label>
+            <input type="text" id="Manufacturer" required placeholder="e.g. OMICRON" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg uppercase" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Model *</label>
+            <input type="text" id="Model" required placeholder="e.g. CPC100" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Product Description *</label>
+            <input type="text" id="Product" required placeholder="e.g. PRIMARY INJECTION TEST" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Serial Number / Model No</label>
+            <input type="text" id="Serial_Model_No" placeholder="e.g. LN891L / 102493596" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <!-- 3-Cycle Calibration History (Matching Excel Columns) -->
+        <div class="border-t border-slate-200 pt-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Calibration Cycles (Excel History)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Cycle 1 - Calibration Date</label>
+              <input type="date" id="Cal_Date_1" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Cycle 1 - Due Date</label>
+              <input type="date" id="Due_Date_1" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Cycle 2 - Calibration Date</label>
+              <input type="date" id="Cal_Date_2" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Cycle 2 - Due Date</label>
+              <input type="date" id="Due_Date_2" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1">Active / Latest Calibration Date *</label>
+              <input type="date" id="Cal_Date_3" required class="w-full px-3 py-1.5 text-sm border border-red-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1">Active / Latest Due Date *</label>
+              <input type="date" id="Due_Date_3" required onchange="autoCalculateStatus()" class="w-full px-3 py-1.5 text-sm border border-red-300 rounded-lg bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Status & Remarks -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="Status" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-medium">
+              <option value="On Time">On Time</option>
+              <option value="Due Soon">Due Soon</option>
+              <option value="Overdue">Overdue</option>
+              <option value="Out for Calibration">Out for Calibration</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks</label>
+            <input type="text" id="Remarks" placeholder="Certificate ref, lab location, accessories..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <!-- Submit Footer -->
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" id="saveBtn" class="brand-red brand-red-hover text-white px-5 py-2 rounded-lg text-sm font-semibold shadow-xs cursor-pointer">
+            Save Equipment
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="lightboxModal" onclick="closeLightbox()" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl">
+      <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <span id="lbTag" class="px-2 py-0.5 text-xs font-bold bg-red-100 text-red-800 rounded mr-2"></span>
+          <span id="lbTitle" class="font-bold text-slate-900 text-sm"></span>
+        </div>
+        <button onclick="closeLightbox()" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="bg-slate-900 flex items-center justify-center max-h-[65vh] overflow-hidden">
+        <img id="lbImage" src="" alt="Equipment Photo" class="max-h-[65vh] w-auto object-contain" />
+      </div>
+      <div id="lbDetails" class="p-4 text-xs text-slate-600 grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION: PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    // =========================================================================
+    const SCRIPT_URL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
+    const LOCAL_STORAGE_KEY = 'pse_calibration_preview_v1';
+
+    const DEFAULT_RECORDS = [
+      {
+        rowIndex: 2, S_No: '1', Tag_No: 'PSE-01', Manufacturer: 'OMICRON', Model: 'CPC100',
+        Product: 'PRIMARY INJECTION TEST', Serial_Model_No: 'LN891L / 102493596',
+        Cal_Date_1: '', Due_Date_1: '', Cal_Date_2: '', Due_Date_2: '',
+        Cal_Date_3: '2024-09-07', Due_Date_3: '2028-09-01', Remarks: '', Status: 'On Time', Photo_URL: ''
+      },
+      {
+        rowIndex: 3, S_No: '2', Tag_No: 'PSE-02', Manufacturer: 'OMICRON', Model: 'CMC356',
+        Product: 'RELAY TEST SET', Serial_Model_No: 'LN304K / 102492335',
+        Cal_Date_1: '', Due_Date_1: '', Cal_Date_2: '', Due_Date_2: '',
+        Cal_Date_3: '2024-09-07', Due_Date_3: '2028-08-31', Remarks: '', Status: 'On Time', Photo_URL: ''
+      },
+      {
+        rowIndex: 4, S_No: '3', Tag_No: 'PSE-03', Manufacturer: 'OMICRON', Model: 'CP SB1',
+        Product: 'CPC100 SWITCH BOX', Serial_Model_No: 'HN298V / 102408964',
+        Cal_Date_1: '', Due_Date_1: '', Cal_Date_2: '', Due_Date_2: '',
+        Cal_Date_3: '2024-09-07', Due_Date_3: '2028-09-01', Remarks: '', Status: 'On Time', Photo_URL: ''
+      },
+      {
+        rowIndex: 5, S_No: '4', Tag_No: 'PSE-04', Manufacturer: 'OMICRON', Model: 'CP CB2',
+        Product: 'CURRENT BOOSTER', Serial_Model_No: 'AN708N / 102016966',
+        Cal_Date_1: '', Due_Date_1: '', Cal_Date_2: '', Due_Date_2: '',
+        Cal_Date_3: '2024-09-07', Due_Date_3: '2028-09-01', Remarks: '', Status: 'On Time', Photo_URL: ''
+      }
+    ];
+
+    let equipmentList = [];
+    let pendingBase64 = null;
+    let pendingMimeType = null;
+
+    function isLiveConnected() {
+      return SCRIPT_URL && SCRIPT_URL.trim() !== '' && SCRIPT_URL !== 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
+    }
+
+    // SVG Icons for Cloud Sync Indicator
+    const SVG_CLOUD_SYNCING = `
+      <svg class="w-4 h-4 text-amber-600 animate-spin" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+      </svg>`;
+
+    const SVG_CLOUD_SYNCED = `
+      <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75l2.25 2.25L15 10.5" />
+      </svg>`;
+
+    const SVG_CLOUD_ERROR = `
+      <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+      </svg>`;
+
+    function setSyncState(state) {
+      const badge = document.getElementById('syncBadge');
+      const iconWrap = document.getElementById('syncIconWrap');
+      const text = document.getElementById('syncText');
+
+      if (state === 'syncing') {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 transition-all';
+        iconWrap.innerHTML = SVG_CLOUD_SYNCING;
+        text.textContent = 'Syncing...';
+      } else if (state === 'synced') {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition-all';
+        iconWrap.innerHTML = SVG_CLOUD_SYNCED;
+        text.textContent = isLiveConnected() ? 'Synced' : 'Synced (Local)';
+      } else {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 transition-all';
+        iconWrap.innerHTML = SVG_CLOUD_ERROR;
+        text.textContent = 'Sync Error';
+      }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      if (isLiveConnected()) {
+        fetchRecords();
+      } else {
+        loadLocalRecords();
+      }
+    });
+
+    function loadLocalRecords() {
+      setSyncState('syncing');
+      try {
+        const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (saved) {
+          equipmentList = JSON.parse(saved);
+        } else {
+          equipmentList = JSON.parse(JSON.stringify(DEFAULT_RECORDS));
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(equipmentList));
+        }
+      } catch (e) {
+        equipmentList = JSON.parse(JSON.stringify(DEFAULT_RECORDS));
+      }
+      setTimeout(() => {
+        setSyncState('synced');
+        renderData();
+      }, 300);
+    }
+
+    function persistLocalRecords() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(equipmentList));
+      } catch (e) {
+        console.warn('Local storage quota exceeded for large photos; keeping in session memory.');
+      }
+    }
+
+    async function fetchRecords() {
+      setSyncState('syncing');
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const json = await res.json();
+        if (json.status === 'success') {
+          equipmentList = json.data;
+          setSyncState('synced');
+          renderData();
+        } else {
+          setSyncState('error');
+        }
+      } catch (err) {
+        console.error(err);
+        setSyncState('error');
+      }
+    }
+
+    function getEffectiveStatus(item) {
+      if (item.Status === 'Out for Calibration') return 'Out for Calibration';
+      const dueStr = item.Due_Date_3 || item.Due_Date_2 || item.Due_Date_1;
+      if (!dueStr) return item.Status || 'On Time';
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(dueStr);
+      const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) return 'Overdue';
+      if (diffDays <= 60) return 'Due Soon';
+      return 'On Time';
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '—';
+      const d = new Date(dateStr);
+      if (isNaN(d)) return dateStr;
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function getStatusBadge(status) {
+      switch (status) {
+        case 'On Time':
+          return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">On Time</span>`;
+        case 'Due Soon':
+          return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Due Soon</span>`;
+        case 'Overdue':
+          return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">Overdue</span>`;
+        default:
+          return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">${status}</span>`;
+      }
+    }
+
+    function filterByStatus(status) {
+      document.getElementById('statusFilter').value = status;
+      renderData();
+    }
+
+    function renderData() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      let onTimeCount = 0, dueSoonCount = 0, overdueCount = 0;
+      equipmentList.forEach(item => {
+        const st = getEffectiveStatus(item);
+        if (st === 'On Time') onTimeCount++;
+        else if (st === 'Due Soon') dueSoonCount++;
+        else if (st === 'Overdue') overdueCount++;
+      });
+
+      document.getElementById('kpiTotal').textContent = equipmentList.length;
+      document.getElementById('kpiOnTime').textContent = onTimeCount;
+      document.getElementById('kpiDueSoon').textContent = dueSoonCount;
+      document.getElementById('kpiOverdue').textContent = overdueCount;
+
+      const filtered = equipmentList.filter(item => {
+        const st = getEffectiveStatus(item);
+        const matchesStatus = statusFilter === 'ALL' || st === statusFilter;
+        const hay = `${item.Tag_No} ${item.Manufacturer} ${item.Model} ${item.Product} ${item.Serial_Model_No} ${item.Remarks}`.toLowerCase();
+        return matchesStatus && hay.includes(query);
+      });
+
+      renderGallery(filtered);
+      renderTable(filtered);
+    }
+
+    function renderGallery(items) {
+      const grid = document.getElementById('galleryView');
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-xl border border-slate-200 text-slate-500 text-sm">No matching calibration equipment found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(item => {
+        const st = getEffectiveStatus(item);
+        const latestCal = item.Cal_Date_3 || item.Cal_Date_2 || item.Cal_Date_1;
+        const latestDue = item.Due_Date_3 || item.Due_Date_2 || item.Due_Date_1;
+        const originalIdx = equipmentList.indexOf(item);
+
+        const photoBlock = item.Photo_URL
+          ? `<img src="${item.Photo_URL}" alt="${item.Tag_No}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
+          : `<div class="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-100">
+               <i class="fa-solid fa-microchip text-3xl mb-1.5 text-slate-300"></i>
+               <span class="text-[11px] font-medium">No Equipment Photo</span>
+             </div>`;
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col">
+            <div onclick="openLightbox(${originalIdx})" class="h-44 relative overflow-hidden cursor-pointer group border-b border-slate-100">
+              ${photoBlock}
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-900/85 text-white shadow-xs">
+                ${item.Tag_No}
+              </span>
+              <div class="absolute top-2.5 right-2.5">
+                ${getStatusBadge(st)}
+              </div>
+              <button type="button" onclick="event.stopPropagation(); openModal(${originalIdx})" title="Upload / Edit Photo"
+                class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 shadow flex items-center justify-center text-xs cursor-pointer">
+                <i class="fa-solid fa-camera"></i>
+              </button>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-brand-red">${item.Manufacturer} • ${item.Model}</p>
+                <h3 class="font-bold text-slate-900 text-sm mt-0.5 line-clamp-1">${item.Product}</h3>
+                <p class="text-xs text-slate-500 mt-1 font-mono">S/N: ${item.Serial_Model_No || '—'}</p>
+              </div>
+
+              <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span class="text-[10px] uppercase text-slate-400 block">Calibrated</span>
+                  <span class="font-semibold text-slate-700">${formatDisplayDate(latestCal)}</span>
+                </div>
+                <div>
+                  <span class="text-[10px] uppercase text-slate-400 block">Next Due</span>
+                  <span class="font-bold text-slate-900">${formatDisplayDate(latestDue)}</span>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-400 truncate max-w-[65%]">${item.Remarks || 'No remarks'}</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="openModal(${originalIdx})" class="text-slate-600 hover:text-brand-red font-semibold cursor-pointer">Edit</button>
+                  <button type="button" onclick="deleteEquipment(${originalIdx})" class="text-slate-400 hover:text-red-600 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById('tableBody');
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-500">No records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map(item => {
+        const st = getEffectiveStatus(item);
+        const latestCal = item.Cal_Date_3 || item.Cal_Date_2 || item.Cal_Date_1;
+        const latestDue = item.Due_Date_3 || item.Due_Date_2 || item.Due_Date_1;
+        const originalIdx = equipmentList.indexOf(item);
+
+        const thumb = item.Photo_URL
+          ? `<img src="${item.Photo_URL}" onclick="openLightbox(${originalIdx})" class="w-10 h-10 rounded-lg object-cover border border-slate-200 cursor-pointer" />`
+          : `<button type="button" onclick="openModal(${originalIdx})" class="w-10 h-10 rounded-lg bg-slate-100 text-slate-400 hover:text-brand-red flex items-center justify-center border border-dashed border-slate-300 cursor-pointer" title="Add Photo"><i class="fa-solid fa-camera text-xs"></i></button>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 text-slate-500">${item.S_No}</td>
+            <td class="py-2.5 px-3">${thumb}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${item.Tag_No}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-700">${item.Manufacturer}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-semibold text-slate-900">${item.Model}</div>
+              <div class="text-xs text-slate-500">${item.Product}</div>
+            </td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${item.Serial_Model_No || '—'}</td>
+            <td class="py-2.5 px-3 text-slate-700">${formatDisplayDate(latestCal)}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-900">${formatDisplayDate(latestDue)}</td>
+            <td class="py-2.5 px-3">${getStatusBadge(st)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-500 max-w-[160px] truncate">${item.Remarks || '—'}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <button type="button" onclick="openModal(${originalIdx})" class="text-slate-600 hover:text-brand-red p-1.5 cursor-pointer" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button type="button" onclick="deleteEquipment(${originalIdx})" class="text-slate-400 hover:text-red-600 p-1.5 cursor-pointer" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function switchView(view) {
+      const gal = document.getElementById('galleryView');
+      const tbl = document.getElementById('tableView');
+      const btnG = document.getElementById('btnGalleryView');
+      const btnT = document.getElementById('btnTableView');
+
+      if (view === 'gallery') {
+        gal.classList.remove('hidden');
+        tbl.classList.add('hidden');
+        btnG.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs flex items-center gap-1.5 cursor-pointer';
+        btnT.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer';
+      } else {
+        gal.classList.add('hidden');
+        tbl.classList.remove('hidden');
+        btnT.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs flex items-center gap-1.5 cursor-pointer';
+        btnG.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer';
+      }
+    }
+
+    // Modal & Form Handling
+    function openModal(index = null) {
+      document.getElementById('equipmentForm').reset();
+      pendingBase64 = null;
+      pendingMimeType = null;
+      clearPhoto();
+
+      if (index !== null && equipmentList[index]) {
+        const item = equipmentList[index];
+        document.getElementById('modalTitle').textContent = `Edit Equipment (${item.Tag_No})`;
+        document.getElementById('editId').value = String(index);
+        document.getElementById('S_No').value = item.S_No || '';
+        document.getElementById('Tag_No').value = item.Tag_No || '';
+        document.getElementById('Manufacturer').value = item.Manufacturer || '';
+        document.getElementById('Model').value = item.Model || '';
+        document.getElementById('Product').value = item.Product || '';
+        document.getElementById('Serial_Model_No').value = item.Serial_Model_No || '';
+        document.getElementById('Cal_Date_1').value = item.Cal_Date_1 || '';
+        document.getElementById('Due_Date_1').value = item.Due_Date_1 || '';
+        document.getElementById('Cal_Date_2').value = item.Cal_Date_2 || '';
+        document.getElementById('Due_Date_2').value = item.Due_Date_2 || '';
+        document.getElementById('Cal_Date_3').value = item.Cal_Date_3 || '';
+        document.getElementById('Due_Date_3').value = item.Due_Date_3 || '';
+        document.getElementById('Status').value = item.Status || 'On Time';
+        document.getElementById('Remarks').value = item.Remarks || '';
+        document.getElementById('Photo_URL').value = item.Photo_URL || '';
+        if (item.Photo_URL) previewFromUrl(item.Photo_URL);
+      } else {
+        document.getElementById('modalTitle').textContent = 'Add Calibration Equipment';
+        document.getElementById('editId').value = '';
+        document.getElementById('S_No').value = equipmentList.length + 1;
+      }
+
+      document.getElementById('equipmentModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('equipmentModal').classList.add('hidden');
+    }
+
+    function autoCalculateStatus() {
+      const dueStr = document.getElementById('Due_Date_3').value;
+      if (!dueStr) return;
+      document.getElementById('Status').value = getEffectiveStatus({ Due_Date_3: dueStr });
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 800;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          pendingBase64 = dataUrl.split(',')[1];
+          pendingMimeType = 'image/jpeg';
+
+          document.getElementById('photoPreview').src = dataUrl;
+          document.getElementById('photoPreview').classList.remove('hidden');
+          document.getElementById('photoPlaceholder').classList.add('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewFromUrl(url) {
+      const img = document.getElementById('photoPreview');
+      const ph = document.getElementById('photoPlaceholder');
+      if (url && url.trim()) {
+        img.src = url.trim();
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      } else if (!pendingBase64) {
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+      }
+    }
+
+    function clearPhoto() {
+      pendingBase64 = null;
+      pendingMimeType = null;
+      document.getElementById('photoFile').value = '';
+      document.getElementById('Photo_URL').value = '';
+      document.getElementById('photoPreview').src = '';
+      document.getElementById('photoPreview').classList.add('hidden');
+      document.getElementById('photoPlaceholder').classList.remove('hidden');
+    }
+
+    async function saveEquipment(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      setSyncState('syncing');
+
+      const editIdxStr = document.getElementById('editId').value;
+      const isEditing = editIdxStr !== '';
+      const editIdx = isEditing ? parseInt(editIdxStr, 10) : -1;
+      const existingRowIndex = isEditing && equipmentList[editIdx] ? equipmentList[editIdx].rowIndex : '';
+
+      const payloadData = {
+        rowIndex: existingRowIndex,
+        S_No: document.getElementById('S_No').value || String(equipmentList.length + 1),
+        Tag_No: document.getElementById('Tag_No').value.toUpperCase(),
+        Manufacturer: document.getElementById('Manufacturer').value.toUpperCase(),
+        Model: document.getElementById('Model').value,
+        Product: document.getElementById('Product').value,
+        Serial_Model_No: document.getElementById('Serial_Model_No').value,
+        Cal_Date_1: document.getElementById('Cal_Date_1').value,
+        Due_Date_1: document.getElementById('Due_Date_1').value,
+        Cal_Date_2: document.getElementById('Cal_Date_2').value,
+        Due_Date_2: document.getElementById('Due_Date_2').value,
+        Cal_Date_3: document.getElementById('Cal_Date_3').value,
+        Due_Date_3: document.getElementById('Due_Date_3').value,
+        Status: document.getElementById('Status').value,
+        Remarks: document.getElementById('Remarks').value,
+        Photo_URL: document.getElementById('Photo_URL').value,
+        photoBase64: pendingBase64,
+        photoMimeType: pendingMimeType
+      };
+
+      if (isLiveConnected()) {
+        try {
+          await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'save', data: payloadData })
+          });
+          await fetchRecords();
+        } catch (err) {
+          console.error(err);
+          setSyncState('error');
+        }
+      } else {
+        // Preview mode save + localStorage persistence
+        if (pendingBase64) {
+          payloadData.Photo_URL = `data:${pendingMimeType};base64,${pendingBase64}`;
+        }
+        delete payloadData.photoBase64;
+        delete payloadData.photoMimeType;
+
+        if (isEditing && equipmentList[editIdx]) {
+          equipmentList[editIdx] = payloadData;
+        } else {
+          payloadData.rowIndex = equipmentList.length + 2;
+          equipmentList.push(payloadData);
+        }
+        persistLocalRecords();
+        renderData();
+        setTimeout(() => setSyncState('synced'), 350);
+      }
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Equipment';
+      closeModal();
+    }
+
+    async function deleteEquipment(index) {
+      const item = equipmentList[index];
+      if (!confirm(`Delete ${item.Tag_No} (${item.Model}) from calibration records?`)) return;
+      setSyncState('syncing');
+
+      if (isLiveConnected()) {
+        try {
+          await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'delete', rowIndex: item.rowIndex })
+          });
+          await fetchRecords();
+        } catch (err) {
+          setSyncState('error');
+        }
+      } else {
+        equipmentList.splice(index, 1);
+        persistLocalRecords();
+        renderData();
+        setTimeout(() => setSyncState('synced'), 300);
+      }
+    }
+
+    function openLightbox(index) {
+      const item = equipmentList[index];
+      if (!item || !item.Photo_URL) {
+        openModal(index);
+        return;
+      }
+      document.getElementById('lbTag').textContent = item.Tag_No;
+      document.getElementById('lbTitle').textContent = `${item.Manufacturer} ${item.Model} — ${item.Product}`;
+      document.getElementById('lbImage').src = item.Photo_URL;
+      document.getElementById('lbDetails').innerHTML = `
+        <div><span class="text-slate-400 block">Serial / Model</span><strong class="text-slate-800">${item.Serial_Model_No || '—'}</strong></div>
+        <div><span class="text-slate-400 block">Calibrated On</span><strong class="text-slate-800">${formatDisplayDate(item.Cal_Date_3)}</strong></div>
+        <div><span class="text-slate-400 block">Next Due Date</span><strong class="text-brand-red">${formatDisplayDate(item.Due_Date_3)}</strong></div>
+      `;
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
